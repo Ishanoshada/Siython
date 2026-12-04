@@ -7,6 +7,11 @@ long_description = (this_dir / "README.md").read_text(encoding="utf-8")
 setup(
     name="siython",
     version="3.0.1",
+    url="https://github.com/ishanoshada/siython",
+    project_urls={
+        "Repository": "https://github.com/ishanoshada/siython",
+        "Issues": "https://github.com/ishanoshada/siython/issues",
+    },
     description=(
         "AES-256-GCM encryption for text, files, and runnable Python scripts."
     ),
