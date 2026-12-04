@@ -8,22 +8,25 @@ A passphrase is required to encrypt and decrypt.
 
 ## Install
 
-After a release is published to PyPI, install the package with:
+For normal use, install the published package from PyPI:
 
 ```console
 pip install siython
 ```
 
-To install directly from a local checkout, run this from the project directory:
+To clone the repository and install an editable copy for development:
 
 ```console
-python -m pip install .
+git clone https://github.com/ishanoshada/siython.git
+cd siython
+pip install -e .
 ```
 
-For development, install the checkout in editable mode:
+To install from an existing local checkout without editable mode, run this
+from the project directory:
 
 ```console
-python -m pip install -e .
+pip install .
 ```
 
 Editable mode is useful when developing `siython`. Both installation methods
@@ -103,6 +106,23 @@ siython encode-text --help
 
 If `siython` is not on `PATH`, use `python -m siython.cli` in its place.
 
+### Python source
+
+`python-encode` compiles a Python source file and encrypts the resulting code
+object. `python-run` decrypts and executes the encrypted script. Only run
+scripts you trust.
+
+New `.sinh` files use Sinhala-script syllables in their wrapper, so opening one
+directly will not show the JSON fields as readable text. This wrapper only
+changes the file's appearance; AES-256-GCM encrypts the code. `python-run`
+also supports existing JSON files and files made with the earlier Base85
+wrapper.
+
+```console
+siython python-encode "app.py" "app.sinh" -p mypass
+siython python-run "app.sinh" -p mypass
+```
+
 ### Text
 
 Encrypt text with `-p` (or `--passphrase`):
@@ -137,23 +157,6 @@ siython decode-file "input.sinh" "restored.bin" -p mypass
 
 Add `-d 4` to encoding commands to use four Sinhala ornamentation and shuffle
 rounds.
-
-### Python source
-
-`python-encode` compiles a Python source file and encrypts the resulting code
-object. `python-run` decrypts and executes the encrypted script. Only run
-scripts you trust.
-
-New `.sinh` files use Sinhala-script syllables in their wrapper, so opening one
-directly will not show the JSON fields as readable text. This wrapper only
-changes the file's appearance; AES-256-GCM encrypts the code. `python-run`
-also supports existing JSON files and files made with the earlier Base85
-wrapper.
-
-```console
-siython python-encode "app.py" "app.sinh" -p mypass
-siython python-run "app.sinh" -p mypass
-```
 
 ### Encryption status
 
