@@ -112,15 +112,15 @@ If `siython` is not on `PATH`, use `python -m siython.cli` in its place.
 object. `python-run` decrypts and executes the encrypted script. Only run
 scripts you trust.
 
-New `.sinh` files use Sinhala-script syllables in their wrapper, so opening one
-directly will not show the JSON fields as readable text. This wrapper only
-changes the file's appearance; AES-256-GCM encrypts the code. `python-run`
-also supports existing JSON files and files made with the earlier Base85
-wrapper.
+New `.sinh` files created by `encode-file` and `python-encode` use
+Sinhala-script syllables in their wrapper, so opening one directly will not
+show the JSON fields as readable text. This wrapper only changes the file's
+appearance; AES-256-GCM encrypts the contents. The commands also support
+existing JSON files and Python files made with the earlier Base85 wrapper.
 
 ```console
-siython python-encode "app.py" "app.sinh" -p mypass
-siython python-run "app.sinh" -p mypass
+siython python-encode "examples/python-example.py" "examples/python-example.sinh" -p mypass
+siython python-run "examples/python-example.sinh" -p mypass
 ```
 
 ### Text
@@ -151,8 +151,8 @@ siython encode-text "Hello, world!" -p mypass | siython decode-text - -p mypass
 ### Files
 
 ```console
-siython encode-file "input.bin" "input.sinh" -p mypass
-siython decode-file "input.sinh" "restored.bin" -p mypass
+siython encode-file "examples/file-example.png" "examples/file-example.sinh" -p mypass
+siython decode-file "examples/file-example.sinh" "file-example-restored.png" -p mypass
 ```
 
 Add `-d 4` to encoding commands to use four Sinhala ornamentation and shuffle

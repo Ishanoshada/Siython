@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from siython import depth_pipeline
+from siython.envelope_format import deserialize_bundle
 from siython.cli import main
 
 
@@ -37,13 +38,67 @@ class PythonCliTests(unittest.TestCase):
             )
 
             contents = encrypted_path.read_text(encoding="utf-8")
-            self.assertTrue(contents.startswith("SIYTHON-PYTHON-3-SINHALA\n"))
+            self.assertTrue(contents.startswith("SIYTHON-3-SINHALA\n"))
             self.assertNotIn('"salt"', contents)
             self.assertTrue(any("\u0d80" <= char <= "\u0dff" for char in contents))
             self.assertEqual(
                 self.run_cli("python-run", str(encrypted_path), "-p", self.passphrase),
                 "script ran\n",
             )
+
+    def test_encode_file_uses_sinhala_wrapper_and_decode_restores_bytes(self):
+        data = b"\x89PNG\r\n\x1a\n\x00\xffbinary image data"
+
+        with tempfile.TemporaryDirectory() as directory:
+            source_path = Path(directory) / "sample.png"
+            encrypted_path = Path(directory) / "sample.sinh"
+            restored_path = Path(directory) / "restored.png"
+            source_path.write_bytes(data)
+
+            self.run_cli(
+                "encode-file",
+                str(source_path),
+                str(encrypted_path),
+                "-p",
+                self.passphrase,
+            )
+
+            contents = encrypted_path.read_text(encoding="utf-8")
+            self.assertTrue(contents.startswith("SIYTHON-3-SINHALA\n"))
+            self.assertNotIn('"salt"', contents)
+            self.assertNotIn(str(source_path), contents)
+            self.assertTrue(any("\u0d80" <= char <= "\u0dff" for char in contents))
+            self.assertEqual(
+                deserialize_bundle(contents)["original_name"],
+                "sample.png",
+            )
+
+            self.run_cli(
+                "decode-file",
+                str(encrypted_path),
+                str(restored_path),
+                "-p",
+                self.passphrase,
+            )
+            self.assertEqual(restored_path.read_bytes(), data)
+
+    def test_decode_file_accepts_legacy_json_envelope(self):
+        data = b"\x00legacy binary file\xff"
+        bundle = depth_pipeline.encode_bytes(data, self.passphrase)
+
+        with tempfile.TemporaryDirectory() as directory:
+            encrypted_path = Path(directory) / "legacy.sinh"
+            restored_path = Path(directory) / "restored.bin"
+            encrypted_path.write_text(json.dumps(bundle), encoding="utf-8")
+
+            self.run_cli(
+                "decode-file",
+                str(encrypted_path),
+                str(restored_path),
+                "-p",
+                self.passphrase,
+            )
+            self.assertEqual(restored_path.read_bytes(), data)
 
     def test_python_run_accepts_previous_base85_wrapper(self):
         bundle = depth_pipeline.encode_python(

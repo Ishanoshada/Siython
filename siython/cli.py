@@ -1,17 +1,12 @@
 """Command-line interface for AES-256-GCM encrypted Sinhala envelopes."""
 import argparse
-import base64
-import json
 import sys
 
 from cryptography.exceptions import InvalidTag
 
 from . import depth_pipeline as dp
+from . import envelope_format as ef
 from . import file_codec as fc
-from . import hodiya_cipher as hc
-
-PYTHON_ENVELOPE_PREFIX = "SIYTHON-PYTHON-3-SINHALA\n"
-LEGACY_PYTHON_ENVELOPE_PREFIX = "SIYTHON-PYTHON-3\n"
 
 
 def _add_passphrase_argument(parser):
@@ -23,41 +18,6 @@ def _decrypt_or_error(parser, operation, *args):
         return operation(*args)
     except InvalidTag:
         parser.error("decryption failed: wrong passphrase or modified envelope")
-
-
-def _write_python_bundle(path, bundle):
-    serialized = json.dumps(bundle, ensure_ascii=False, separators=(",", ":"))
-    encoded = "".join(hc.bytes_to_syllables(serialized.encode("utf-8")))
-    with open(path, "w", encoding="utf-8") as output_file:
-        output_file.write(PYTHON_ENVELOPE_PREFIX)
-        output_file.write(encoded)
-        output_file.write("\n")
-
-
-def _read_python_bundle(path):
-    with open(path, "r", encoding="utf-8") as input_file:
-        contents = input_file.read()
-
-    if contents.startswith(PYTHON_ENVELOPE_PREFIX):
-        encoded = contents[len(PYTHON_ENVELOPE_PREFIX):].strip()
-        if len(encoded) % hc.SYLLABLE_WIDTH:
-            raise ValueError("Malformed Sinhala Python envelope.")
-        tokens = [
-            encoded[index:index + hc.SYLLABLE_WIDTH]
-            for index in range(0, len(encoded), hc.SYLLABLE_WIDTH)
-        ]
-        try:
-            serialized = hc.syllables_to_bytes(tokens).decode("utf-8")
-        except (KeyError, UnicodeDecodeError) as error:
-            raise ValueError("Malformed Sinhala Python envelope.") from error
-        return json.loads(serialized)
-
-    if contents.startswith(LEGACY_PYTHON_ENVELOPE_PREFIX):
-        encoded = contents[len(LEGACY_PYTHON_ENVELOPE_PREFIX):].strip()
-        serialized = base64.b85decode(encoded.encode("ascii")).decode("utf-8")
-        return json.loads(serialized)
-
-    return json.loads(contents)
 
 
 def main():
@@ -129,10 +89,12 @@ def main():
             with open(args.in_path, "r", encoding="utf-8") as source_file:
                 source = source_file.read()
             bundle = dp.encode_python(source, args.passphrase, args.depth)
-            _write_python_bundle(args.out_path, bundle)
+            with open(args.out_path, "w", encoding="utf-8") as output_file:
+                output_file.write(ef.serialize_bundle(bundle))
             print(f"wrote {args.out_path}")
         elif args.cmd == "python-run":
-            bundle = _read_python_bundle(args.in_path)
+            with open(args.in_path, "r", encoding="utf-8") as input_file:
+                bundle = ef.deserialize_bundle(input_file.read())
             _decrypt_or_error(parser, dp.exec_python, bundle, args.passphrase)
 
 
