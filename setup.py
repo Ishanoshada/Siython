@@ -6,7 +6,7 @@ long_description = (this_dir / "README.md").read_text(encoding="utf-8")
 
 setup(
     name="siython",
-    version="3.0.0",
+    version="3.0.1",
     description=(
         "AES-256-GCM encryption for text, files, and runnable Python scripts."
     ),
