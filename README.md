@@ -198,3 +198,6 @@ Run the test suite from the project directory:
 ```console
 python -m unittest discover -s tests -v
 ```
+
+![Views](https://dynamic-repo-badges.vercel.app/svg/count/7/Repository%20Views/siython)
+
